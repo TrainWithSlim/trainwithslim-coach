@@ -274,7 +274,7 @@ export async function getClientWorkouts(clientId) {
   if (ids.length > 0) {
     const { data: assigns, error: e2 } = await supabase
       .from("assignments")
-      .select("id, programs(id, name, structure)")
+      .select("id, programs!assignments_program_id_fkey(id, name, structure)")
       .in("id", ids);
     if (e2) throw e2;
     for (const a of assigns ?? []) programByAssignment[a.id] = a.programs;
