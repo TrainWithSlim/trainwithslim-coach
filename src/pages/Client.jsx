@@ -1,3 +1,4 @@
+import { checkinFields } from "../lib/checkinFields";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { linkParts, isSameOrigin } from "../lib/linkify";
 import { Link, useSearchParams } from "react-router-dom";
@@ -673,6 +674,7 @@ function TodayStrip({ ctx, scheduleVersion, onProgram, onNutrition, onCheckin, m
         setPack({
           hasProgram: Boolean(program),
           programName: program?.program?.name ?? null,
+          isRestDay: day?.kind === "rest",
           dayLabel: day?.name || day?.label || (program ? `Day ${activeIndex + 1}` : null),
           dayNum: program ? activeIndex + 1 : null,
           dayTotal: days.length || null,
@@ -735,7 +737,7 @@ function TodayStrip({ ctx, scheduleVersion, onProgram, onNutrition, onCheckin, m
         <div className="mt-6 grid gap-2 sm:grid-cols-3">
         {pack.hasProgram && (
           <button type="button" onClick={onProgram} className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-paper px-4 py-2 text-sm font-bold text-ink transition-transform active:scale-[0.98] sm:col-span-3">
-            Open workout
+            {pack.isRestDay ? "View rest day" : "Open workout"}
           </button>
         )}
         {pack.mealsFailed ? (
@@ -2532,29 +2534,18 @@ function CheckinTab({ ctx, branding, mode }) {
   // A long form with no length cue reads as bottomless. "X of N" is honest progress:
   // every field is answerable, none is enforced-required (the question config carries
   // no requiredness — inventing one here would be a fabricated rule, not a UX fix).
-  const answeredCount =
-    questions.filter((q) => {
-      const v = answers[q.id];
-      if (v == null || v === "") return false;
-      if (typeof v === "object") return Object.values(v).some((x) => x != null && x !== "");
-      return true;
-    }).length + (wantWeight && weight !== "" ? 1 : 0);
+  const fields = checkinFields({ questions, answers, wantWeight, weight, wantPhotos, files });
+  const answeredCount = fields.count;
   const totalCount = questions.length + (wantWeight ? 1 : 0);
 
   async function submit(e) {
     e.preventDefault();
     if (configFailed) { setErr("Check-in setup could not be verified. Retry before submitting."); return; }
+    if (busy || fields.error) return;
     setErr(null); setBusy(true);
     try {
-      const photoPaths = files.length ? await uploadCheckinPhotos({ tenantId: ctx.tenantId, clientId: ctx.clientId, files }) : [];
-      // Only the questions actually shown to him this submit — a stale answer
-      // from a question that became hidden (e.g. he fixed a short session
-      // count) must never be sent as if he'd answered it.
-      const visibleIds = new Set(questions.map((q) => q.id));
-      const visibleAnswers = Object.fromEntries(
-        Object.entries(answers).filter(([id]) => visibleIds.has(id))
-      );
-      const res = await submitCheckin({ ...ctx, weight, answers: visibleAnswers, photoPaths });
+      const photoPaths = fields.files.length ? await uploadCheckinPhotos({ tenantId: ctx.tenantId, clientId: ctx.clientId, files: fields.files }) : [];
+      const res = await submitCheckin({ ...ctx, weight: fields.weight, answers: fields.answers, photoPaths });
       recordActivity({
         tenantId: ctx.tenantId,
         clientId: ctx.clientId,
@@ -2603,7 +2594,8 @@ function CheckinTab({ ctx, branding, mode }) {
             <p className="text-xs opacity-60">{copyFor(mode, "checkin_intro")}</p>
           )}
           <p className="text-xs opacity-60" aria-live="polite">
-            {answeredCount} of {totalCount} answered · submit whenever you&apos;re ready
+            {totalCount > 0 && <span>{answeredCount} of {totalCount} answered. </span>}
+            {fields.error || "Ready to submit."}
           </p>
           {wantWeight && (
             <Field label={`Weight (${weightUnit})`}>
@@ -2625,8 +2617,8 @@ function CheckinTab({ ctx, branding, mode }) {
           )}
           {err && <p className="text-sm text-danger">{err}</p>}
           <div>
-            <button disabled={busy} className="btn-primary min-h-[44px] px-4 py-2">{busy ? "Sending…" : "Submit check-in"}</button>
-            <p className="mt-2 text-[11px] opacity-60">Answers are kept on this device until you submit — safe to step away.</p>
+            <button disabled={busy || Boolean(fields.error)} className="btn-primary min-h-[44px] px-4 py-2 disabled:opacity-50">{busy ? "Sending…" : "Submit check-in"}</button>
+            <p className="mt-2 text-[11px] opacity-60">This browser may save draft answers until you submit. {wantPhotos && "Photos must be selected again if you leave."}</p>
           </div>
         </form>
       )}
@@ -3034,16 +3026,18 @@ function SimpleMealLog({ ctx, title, meals, macros, notes, pdf, tenantMode }) {
     }
   }
 
+  const targets = [
+    [macros?.kcal, "kcal"], [macros?.p, "g protein"],
+    [macros?.f, "g fat"], [macros?.c, "g carbs"],
+  ].filter(([value]) => value != null && value !== "")
+    .map(([value, unit]) => `${value} ${unit}`).join(" · ");
+
   return (
     <div className="space-y-4">
       <div className="glass p-4">
         <span className="kicker">Nutrition</span>
         <h2 className="display mt-1 text-xl sm:text-2xl">{title}</h2>
-        {macros && (
-          <p className="mt-1 text-xs opacity-60">
-            {macros.kcal} kcal · P {macros.p} / F {macros.f} / C {macros.c}
-          </p>
-        )}
+        {targets && <p className="mt-1 text-sm opacity-80">{targets}</p>}
         <p className="mt-2 text-sm opacity-70">
           Mark each meal for the day: <b>Logged</b>, <b>Skipped</b>, or <b>Backup</b>.
         </p>

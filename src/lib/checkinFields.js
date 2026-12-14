@@ -1,0 +1,24 @@
+// Restored drafts may include fields the coach has since disabled.
+function answered(value) {
+  if (value == null) return false;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (typeof value === "object") return Object.values(value).some(answered);
+  return true;
+}
+
+export function checkinFields({ questions, answers, wantWeight, weight, wantPhotos, files }) {
+  const visible = questions.filter(q => answered(answers[q.id]));
+  const includedWeight = wantWeight && answered(weight) ? weight : "";
+  const includedFiles = wantPhotos ? files : [];
+  const count = visible.length + Number(includedWeight !== "");
+  let error = null;
+  if (includedWeight !== "" && (!Number.isFinite(Number(includedWeight)) || Number(includedWeight) <= 0)) {
+    error = "Enter a weight above zero or leave it blank.";
+  } else if (!count && !includedFiles.length) {
+    error = !questions.length && !wantWeight && !wantPhotos
+      ? "No check-in fields are available. Contact support."
+      : "Add at least one response before submitting.";
+  }
+  return { count, error, weight: includedWeight, files: includedFiles,
+    answers: Object.fromEntries(visible.map(q => [q.id, answers[q.id]])) };
+}
