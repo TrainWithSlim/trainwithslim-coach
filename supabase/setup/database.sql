@@ -17398,6 +17398,39 @@ reset check_function_bodies;
 reset client_min_messages;
 reset row_security;
 
+-- ===== migration 20261214190000_low_volume_source_health.sql =====
+DO $patch$
+DECLARE
+  target regprocedure := 'public.rm_source_health()'::regprocedure;
+  definition text;
+BEGIN
+  IF (SELECT md5(prosrc) FROM pg_proc WHERE oid = target) = 'eeca8ce204d696792d5b13febd414496' THEN
+    RETURN; -- Already applied in the production SQL editor.
+  END IF;
+  IF (SELECT md5(prosrc) FROM pg_proc WHERE oid = target) IS DISTINCT FROM '8e2965b44611c1e8de857d09ee79b71b'
+     OR (SELECT md5(prosrc) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname='rm__classify_source') IS DISTINCT FROM 'dd1aa680123ee1c474c471da80ad4913' THEN
+    RAISE EXCEPTION 'Dashboard functions differ from tested versions. No changes applied.';
+  END IF;
+  definition := pg_get_functiondef(target);
+  definition := replace(definition, 'v_v28, v_active > 0, true,', 'v_v28, v_active > 0 and (v_active >= 4 or v_v7 = 0), true,');
+  definition := replace(definition, 'v_v28, v_last is not null, v_msg_on,', 'v_v28, v_last is not null and v_v7 = 0, v_msg_on,');
+  EXECUTE definition;
+  IF (SELECT md5(prosrc) FROM pg_proc WHERE oid = target) IS DISTINCT FROM 'eeca8ce204d696792d5b13febd414496' THEN
+    RAISE EXCEPTION 'Verification failed. Change rolled back.';
+  END IF;
+END
+$patch$;
+
+SELECT 'Dashboard fix verified' AS result
+FROM pg_proc
+WHERE oid = 'public.rm_source_health()'::regprocedure
+AND md5(prosrc) = 'eeca8ce204d696792d5b13febd414496';
+
+reset search_path;
+reset check_function_bodies;
+reset client_min_messages;
+reset row_security;
+
 -- ===== seed.sql =====
 -- Reference vocabulary for intake parsing and meal-library filtering.
 -- Generic data, no client or coach content. Safe to re-run (on conflict do nothing).
@@ -17603,7 +17636,8 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261112200000', 'workout_logs_cardio_fields'),
   ('20261113040000', 'health_screen_review'),
   ('20261114120000', 'health_screen_attestations'),
-  ('20261114130000', 'system_signup')
+  ('20261114130000', 'system_signup'),
+  ('20261214190000', 'low_volume_source_health')
 on conflict (version) do nothing;
 
 -- Put the project's own default grants back (see "API grants" at the top). Tables and
