@@ -124,7 +124,7 @@ function Nav() {
         className="display flex min-w-0 items-center gap-2.5 truncate text-[13px] sm:text-[15px]"
       >
         <TenantMark brand={brandStatus === "ready" ? brand : null} owner={owner} className="h-6 w-6" />
-        <span className="truncate">{appName.toUpperCase()}</span>
+        <span className="truncate normal-case" title={appName}>{owner && /^train\s*with\s*slim$/i.test(appName) ? "TrainWithSlim" : appName}</span>
       </Link>
       <div className="flex shrink-0 items-center gap-1.5 text-sm font-medium sm:gap-2">
         <ModeToggle />

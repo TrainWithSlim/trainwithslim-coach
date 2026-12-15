@@ -19,3 +19,10 @@ test("allow a photo or positive weight alone", () => {
   assert.equal(read({weight:"123.4"}).error,null);
   for (const weight of ["-1","0","NaN"]) assert.ok(read({weight}).error);
 });
+
+test("never silently truncate a photo selection", () => {
+  const files = Array(5).fill("photo");
+  assert.match(read({wantPhotos:true, files}).error, /4 photos/);
+  assert.equal(read({wantPhotos:true, files:files.slice(1)}).error, null);
+  assert.equal(read({wantPhotos:false, files, weight:"100"}).error, null);
+});

@@ -12,7 +12,9 @@ export function checkinFields({ questions, answers, wantWeight, weight, wantPhot
   const includedFiles = wantPhotos ? files : [];
   const count = visible.length + Number(includedWeight !== "");
   let error = null;
-  if (includedWeight !== "" && (!Number.isFinite(Number(includedWeight)) || Number(includedWeight) <= 0)) {
+  if (includedFiles.length > 4) {
+    error = "Choose up to 4 photos. No photos have been uploaded.";
+  } else if (includedWeight !== "" && (!Number.isFinite(Number(includedWeight)) || Number(includedWeight) <= 0)) {
     error = "Enter a weight above zero or leave it blank.";
   } else if (!count && !includedFiles.length) {
     error = !questions.length && !wantWeight && !wantPhotos

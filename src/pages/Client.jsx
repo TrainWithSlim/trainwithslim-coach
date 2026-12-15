@@ -2466,6 +2466,7 @@ function CheckinTab({ ctx, branding, mode }) {
   const [answers, setAnswers] = useState({});
   const [weight, setWeight] = useState("");
   const [files, setFiles] = useState([]);
+  const photoInput = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [done, setDone] = useState(false);
@@ -2599,7 +2600,7 @@ function CheckinTab({ ctx, branding, mode }) {
           </p>
           {wantWeight && (
             <Field label={`Weight (${weightUnit})`}>
-              <input type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)}
+              <input type="number" aria-label={`Weight (${weightUnit})`} inputMode="decimal" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)}
                 placeholder={weightUnit}
                 className="w-28 rounded-xl border border-ink/15 px-2 py-1.5 text-sm" />
             </Field>
@@ -2609,10 +2610,15 @@ function CheckinTab({ ctx, branding, mode }) {
               onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
           ))}
           {wantPhotos && (
-            <Field label="Progress photos (optional)">
-              <input type="file" accept="image/*" multiple onChange={(e) => setFiles([...(e.target.files ?? [])].slice(0, 4))}
-                className="text-xs" />
-              {files.length > 0 && <span className="ml-2 text-xs opacity-60">{files.length} selected</span>}
+            <Field label="Progress photos (optional, up to 4)">
+              <input type="file" aria-label="Progress photos, up to 4" accept="image/*" multiple disabled={busy} ref={photoInput} onChange={(e) => {
+                  setFiles(Array.from(e.target.files ?? []));
+                }}
+                className="block min-h-[44px] w-full min-w-0 max-w-full text-sm" />
+              {files.length > 0 && <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+                {files.length > 4 ? fields.error : `${files.length} selected`}
+                <button type="button" className="min-h-[44px] px-2 underline" disabled={busy} onClick={() => { photoInput.current.value = ""; setFiles([]); }}>Clear photos</button>
+              </div>}
             </Field>
           )}
           {err && <p className="text-sm text-danger">{err}</p>}
