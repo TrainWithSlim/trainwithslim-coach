@@ -51,7 +51,7 @@ export default function PromoLinkField({ tenantId }) {
         await supabase.storage.from("brand").remove([retiredUpload]).catch(() => {});
       }
       setUrl(next);
-      setNote(next ? "Link saved. This is now the current briefing." : "Cleared. Empty plate is showing.");
+      setNote(next ? "Link saved. This is now the current briefing." : "Reel removed from the briefing.");
     } catch (e2) {
       setErr(e2.message || "Could not save the link.");
     } finally {

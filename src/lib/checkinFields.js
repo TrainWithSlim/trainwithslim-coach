@@ -24,3 +24,16 @@ export function checkinFields({ questions, answers, wantWeight, weight, wantPhot
   return { count, error, weight: includedWeight, files: includedFiles,
     answers: Object.fromEntries(visible.map(q => [q.id, answers[q.id]])) };
 }
+
+// Current publish_tenant snapshots group check-in settings under loop.
+// Older snapshots use checkin.fields. Never infer photo permission from branding.
+export function publishedCheckin(snapshot) {
+  if (snapshot?.checkin?.fields) return snapshot.checkin;
+  const fields = snapshot?.loop?.checkin_fields;
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) return null;
+  // The publisher's default empty list previously used the weekly note fallback.
+  const questions = Array.isArray(fields.questions) && fields.questions.length
+    ? fields.questions : undefined;
+  return { fields: { ...fields, questions, photos: fields.photos === true &&
+    snapshot.loop.progress_photos_on !== false } };
+}

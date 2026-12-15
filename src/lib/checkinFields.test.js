@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkinFields } from "./checkinFields.js";
+import { checkinFields, publishedCheckin } from "./checkinFields.js";
 
 const read = changes => checkinFields({ questions: [{ id: "note" }], answers: {}, wantWeight: true, weight: "", wantPhotos: false, files: [], ...changes });
 test("ignore whitespace and empty groups, preserve zero and no", () => {
@@ -25,4 +25,24 @@ test("never silently truncate a photo selection", () => {
   assert.match(read({wantPhotos:true, files}).error, /4 photos/);
   assert.equal(read({wantPhotos:true, files:files.slice(1)}).error, null);
   assert.equal(read({wantPhotos:false, files, weight:"100"}).error, null);
+});
+
+test("republishing check-ins preserves optional photos and the weekly note fallback", () => {
+  const loop = { checkin_fields: { photos: true, weight: true, questions: [] } };
+  const { fields } = publishedCheckin({ loop });
+  assert.equal(fields.photos, true);
+  assert.equal(fields.weight, true);
+  assert.equal(fields.questions, undefined);
+  assert.equal(publishedCheckin({ loop: { ...loop, progress_photos_on: false } }).fields.photos, false);
+});
+
+test("read historical snapshots and preserve explicit question and photo choices", () => {
+  const checkin = { fields: { photos: false, questions: [] } };
+  assert.deepEqual(publishedCheckin({ checkin }), checkin);
+  assert.equal(publishedCheckin(null), null);
+  const questions = [{ id: "sleep", type: "text" }];
+  const { fields } = publishedCheckin({ loop: { checkin_fields: { questions, weight: false } } });
+  assert.deepEqual(fields.questions, questions);
+  assert.equal(fields.photos, false);
+  assert.equal(fields.weight, false);
 });

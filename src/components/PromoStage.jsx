@@ -35,7 +35,7 @@ export default function PromoStage({ url, emptyHint }) {
                 : "The current reel plays here."}
             </p>
             <p className="mt-2 max-w-[36ch] text-sm opacity-60">
-              {emptyHint || "Same window empty or playing. Paste a link below."}
+              {emptyHint || "Add a video link or upload a file below."}
             </p>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { publishedCheckin } from "./checkinFields.js";
 // Client-side coaching data layer. All reads/writes go through RLS scoped to the
 // signed-in client (current_client_id / current_tenant_id).
 import { supabase } from "./supabase";
@@ -39,7 +40,7 @@ export async function getMyProgram() {
 export async function getCheckinConfig() {
   const { data, error } = await supabase.rpc("get_app_config");
   if (error) throw error;
-  return data?.checkin ?? null;
+  return publishedCheckin(data);
 }
 
 // Upload check-in photos under the tenant prefix the photos_client_write storage
