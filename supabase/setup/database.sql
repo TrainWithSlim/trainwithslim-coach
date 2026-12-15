@@ -17431,6 +17431,23 @@ reset check_function_bodies;
 reset client_min_messages;
 reset row_security;
 
+-- ===== migration 20261215000438_restrict_pending_program_drafts.sql =====
+ALTER VIEW public.v_pending_program_drafts SET (security_invoker = true);
+REVOKE ALL PRIVILEGES ON public.v_pending_program_drafts FROM anon, PUBLIC;
+DO $guard$
+BEGIN
+  IF has_table_privilege('anon','public.v_pending_program_drafts','SELECT')
+     OR NOT has_table_privilege('authenticated','public.v_pending_program_drafts','SELECT') THEN
+    RAISE EXCEPTION 'Unexpected draft view permissions';
+  END IF;
+END
+$guard$;
+
+reset search_path;
+reset check_function_bodies;
+reset client_min_messages;
+reset row_security;
+
 -- ===== seed.sql =====
 -- Reference vocabulary for intake parsing and meal-library filtering.
 -- Generic data, no client or coach content. Safe to re-run (on conflict do nothing).
@@ -17637,7 +17654,8 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261113040000', 'health_screen_review'),
   ('20261114120000', 'health_screen_attestations'),
   ('20261114130000', 'system_signup'),
-  ('20261214190000', 'low_volume_source_health')
+  ('20261214190000', 'low_volume_source_health'),
+  ('20261215000438', 'restrict_pending_program_drafts')
 on conflict (version) do nothing;
 
 -- Put the project's own default grants back (see "API grants" at the top). Tables and

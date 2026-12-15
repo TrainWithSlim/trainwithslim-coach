@@ -5,7 +5,7 @@ import { neutralBrand } from "../lib/whiteLabelPolicy";
 export default function Knowledge() {
   useEffect(() => {
     const prev = document.title;
-    document.title = `Knowledge — ${neutralBrand().appName}`;
+    document.title = `Knowledge — ${prev || neutralBrand().appName}`;
     return () => { document.title = prev; };
   }, []);
 
@@ -16,12 +16,6 @@ export default function Knowledge() {
       <p className="mt-3 max-w-[42ch] text-sm leading-relaxed opacity-70">
         No articles have been published yet.
       </p>
-      <section className="mt-8 glass p-4" aria-label="Knowledge placeholder">
-        <h2 className="display text-xl">Add your own content</h2>
-        <p className="mt-2 text-sm leading-relaxed opacity-70">
-          The app owner can replace this placeholder with their own educational resources and guidance for clients.
-        </p>
-      </section>
       <p className="mt-4">
         <Link to="/" className="text-sm opacity-60 underline-offset-4 hover:underline hover:opacity-100">
           Back
