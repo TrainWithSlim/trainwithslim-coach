@@ -1,3 +1,4 @@
+import SlimWelcome from "../components/SlimWelcome";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -41,6 +42,7 @@ export default function Landing() {
   }
 
   // Logged out — useful public entry.
+  if (window.location.hostname === "strong-horse-988c7e.netlify.app" || import.meta.env.DEV) return <SlimWelcome />;
   return (
     <main className="mx-auto max-w-md px-5 py-20 md:py-28">
       <span className="kicker">Coaching app</span>
