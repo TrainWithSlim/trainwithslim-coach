@@ -29,12 +29,13 @@ test("Knowledge card, full and compact, says what it is in neutral words", () =>
     assert.doesNotMatch(out, LEFTOVER);
     assert.match(out, /Knowledge/);
   }
-  assert.match(html(React.createElement(KnowledgeCard)), /placeholder for your own articles/);
+  assert.match(html(React.createElement(KnowledgeCard)), /Coaching articles and practical training tips/);
 });
 
-test("Knowledge page is an explicit placeholder", () => {
+test("Knowledge page shows a clear empty state", () => {
   const out = html(React.createElement(Knowledge));
   assert.match(out, /No articles have been published yet/);
+  assert.doesNotMatch(out, /placeholder|app owner/i);
   assert.doesNotMatch(out, LEFTOVER);
 });
 

@@ -12,7 +12,7 @@ import { CoachGate, ReadOnlyBanner } from "./components/SubscriptionGate";
 import { PREVIEW_ROUTES_ENABLED } from "./lib/previewFlag";
 import AppGate from "./components/AppGate";
 import TenantMark from "./components/TenantMark";
-import { isOwnerTenant } from "./lib/tenantIdentity";
+import { coachingName, isOwnerTenant } from "./lib/tenantIdentity";
 import { neutralBrand, ownerRouteDecision } from "./lib/whiteLabelPolicy";
 import { isSelfServe } from "./lib/systemMode";
 
@@ -80,7 +80,7 @@ function Nav() {
         }
         // Tenant theme (neutral palette) + browser-tab identity follow the same load.
         applyTheme(b?.theme_key);
-        document.title = b?.app_name || neutralBrand().title;
+        document.title = coachingName(tenant, b?.app_name, neutralBrand().title);
       }).catch(() => {
         setBrand(null);
         setBrandStatus("failed");
@@ -104,9 +104,7 @@ function Nav() {
   }, [profile?.tenant_id, tenant]);
 
   const owner = isOwnerTenant(tenant);
-  const appName = brandStatus === "ready" && brand?.app_name
-    ? brand.app_name
-    : neutralBrand().appName;
+  const appName = coachingName(tenant, brandStatus === "ready" ? brand?.app_name : null, neutralBrand().appName);
 
   return (
     // Phone geometry (observed 2026-08-15, TCL K33): signed in as a client at 360 CSS px
@@ -124,7 +122,7 @@ function Nav() {
         className="display flex min-w-0 items-center gap-2.5 truncate text-[13px] sm:text-[15px]"
       >
         <TenantMark brand={brandStatus === "ready" ? brand : null} owner={owner} className="h-6 w-6" />
-        <span className="truncate">{appName.toUpperCase()}</span>
+        <span className="truncate normal-case" title={appName}>{appName}</span>
       </Link>
       <div className="flex shrink-0 items-center gap-1.5 text-sm font-medium sm:gap-2">
         <ModeToggle />

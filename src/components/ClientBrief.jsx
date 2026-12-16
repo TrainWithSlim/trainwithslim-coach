@@ -12,10 +12,10 @@ export default function ClientBrief({ branding, state = "ready", onRetry, showPr
 
   return (
     <div>
-      <span className="kicker">Front door</span>
+      <span className="kicker">From your coach</span>
       <h2 className="display mt-1 text-2xl md:text-3xl">Briefing</h2>
       <p className="mt-2 max-w-[46ch] text-sm opacity-60">
-        This week’s reel. The window does not change size.
+        Watch this week’s reel and catch up on coaching updates.
       </p>
       <div className="mt-6">
         {state === "loading" ? (
@@ -25,13 +25,13 @@ export default function ClientBrief({ branding, state = "ready", onRetry, showPr
         ) : state === "failed" ? (
           <div className="glass border-dashed p-4 text-center" role="alert">
             <p className="text-sm font-semibold">Could not load this week’s Brief</p>
-            <p className="mt-1 text-xs opacity-60">This is a failed read, not confirmation that no reel is set.</p>
+            <p className="mt-1 text-xs opacity-60">Check your connection and try again.</p>
             {onRetry && <button type="button" onClick={onRetry} className="btn-ghost mt-4 px-4 text-sm">Retry Brief</button>}
           </div>
         ) : (
           <PromoStage
             url={url}
-            emptyHint="Your coach has not set this week’s reel yet. The plate stays."
+            emptyHint="Your coach has not set this week’s reel yet."
           />
         )}
       </div>

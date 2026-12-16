@@ -26,7 +26,7 @@ export default function KnowledgeCard({ compact = false }) {
       <span className="kicker">Knowledge</span>
       <p className="display mt-1 text-xl">Your knowledge library</p>
       <p className="mt-2 max-w-[42ch] text-sm leading-relaxed opacity-60">
-        A placeholder for your own articles and guidance for clients.
+        Coaching articles and practical training tips.
       </p>
       <p className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-brand-fg">
         Open →

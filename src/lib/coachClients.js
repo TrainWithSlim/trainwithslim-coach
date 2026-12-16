@@ -1,5 +1,6 @@
 // Coach-side client management. Coach ALL policies gate everything to the coach's tenant.
 import { supabase } from "./supabase";
+import { confirmCheckinSeen } from "./confirmCheckinSeen.js";
 
 // client_type/show_date/show_name ride in the list query so the roster can show
 // classification at a glance — including who is still unclassified — without a
@@ -220,8 +221,7 @@ export async function getClientCheckins(clientId) {
 }
 
 export async function markCheckinSeen(id) {
-  const { error } = await supabase.from("checkins").update({ coach_seen: true }).eq("id", id);
-  if (error) throw error;
+  await confirmCheckinSeen(supabase, id);
 }
 
 // Full program row (not just the name): the client-view Program tab embeds the same

@@ -222,7 +222,7 @@
         "npm:globals@17.11.0",
         "npm:postcss@^8.4.47",
         "npm:react-dom@^18.3.1",
-        "npm:react-router-dom@7.18.2",
+        "npm:react-router-dom@7.18.7",
         "npm:react-test-renderer@^18.3.1",
         "npm:react@^18.3.1",
         "npm:tailwindcss@^3.4.14",

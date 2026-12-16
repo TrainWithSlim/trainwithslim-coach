@@ -11,3 +11,11 @@ export function whiteLabelOwnedSurfaces(tenant) {
     knowledge: owner,
   };
 }
+
+export function coachingName(tenant, configuredName, fallback) {
+  const name = configuredName?.trim() || fallback;
+  if (isOwnerTenant(tenant) && /^(coach app|train\s*with\s*slim)$/i.test(name)) {
+    return "TrainWithSlim";
+  }
+  return name;
+}

@@ -31,11 +31,10 @@ export default function CoachBrief() {
     <main className="mx-auto max-w-5xl px-5 py-10">
       <CoachTabs active="brief" />
       <header className="mt-6">
-        <span className="kicker">Front door</span>
+        <span className="kicker">Coach updates</span>
         <h1 className="display mt-1 text-3xl md:text-4xl">Briefing</h1>
         <p className="mt-2 max-w-[52ch] text-sm opacity-60">
-          Paste this week’s reel. The window does not change size. Home is still
-          triage — this tab stays.
+          Share a reel or slides with your clients. Open Home to review check-ins and messages.
         </p>
       </header>
       {profile?.tenant_id && <PromoLinkField tenantId={profile.tenant_id} />}
