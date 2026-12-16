@@ -26,7 +26,6 @@ export default function SlimWelcome() {
           <h3 className="mt-3 font-bold">{title}</h3><p className="mt-1 text-sm opacity-80">{cue}</p>
         </article>)}
       </div>
-      <a className="mt-6 block rounded-xl bg-red-700 p-4 text-center font-bold text-white" href="https://www.youtube.com/@TrainWithSlim" target="_blank" rel="noopener noreferrer">Watch TrainWithSlim on YouTube ↗</a>
     </section>
   </main>;
 }
