@@ -51,7 +51,7 @@ import {
 } from "../components/ClientClassification";
 import { daysOutLabel, prepMissingShowDate, classificationOf, classificationLabel } from "../lib/clientType";
 import { recordActivity } from "../lib/activity";
-import { getReleaseChecklist, releaseClient, reviewHealthScreen } from "../lib/releaseClient";
+import { setTrainingOnly, getReleaseChecklist, releaseClient, reviewHealthScreen } from "../lib/releaseClient";
 import { checklistLines, isReadyToRelease, offerNoNutrition, runRelease, healthReviewTarget, healthReviewNoteProblem, healthFlagLabel, isStaleReviewError } from "../lib/releaseChecklist";
 import BodyMetricsConfirm from "../components/BodyMetricsConfirm";
 import AppGate from "../components/AppGate";
@@ -461,7 +461,7 @@ function ClientDetail({ client, tenantId, onChanged, onRemoved, initialTab, onDe
       )}
       {/* Slice 3: one Release. The checklist is the database's own answer, rendered as it
           stands; the per-piece buttons below stay for mid-coaching re-releases. */}
-      <ReleasePanel client={client} onReleased={onChanged} />
+      <ReleasePanel key={client.id} client={client} onReleased={onChanged} />
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <IntakeInviteButton client={client} tenantId={tenantId} />
         <AccountInviteButton client={client} />
@@ -2019,7 +2019,21 @@ function HealthScreenReview({ target, onReviewed, onStale }) {
 function ReleasePanel({ client, onReleased }) {
   // undefined = loading, null = read FAILED, object = the checklist
   const [chk, setChk] = useState(undefined);
-  const [noNutrition, setNoNutrition] = useState(false);
+  const [liveChoice, setLiveChoice] = useState(false);
+  const live = chk?.program?.state === "live";
+  const noNutrition = chk?.nutrition?.state === "declined" || (live && liveChoice && offerNoNutrition(chk));
+  async function saveChoice(enabled) {
+    setBusy(true);
+    setNote(null);
+    try {
+      setChk(await setTrainingOnly(client.id, enabled));
+    } catch {
+      setNote({ ok: false, text: "Could not confirm training only. Refresh and check before approving." });
+      load();
+    } finally {
+      setBusy(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null); // { ok, text, claimLink? }
   const [staleReview, setStaleReview] = useState(false); // P28: last review refused as stale
@@ -2078,11 +2092,11 @@ function ReleasePanel({ client, onReleased }) {
                 onStale={() => { setStaleReview(true); load(); }} />
             </li>
           )}
-          {chk && offerNoNutrition(chk) && (
+          {chk && (offerNoNutrition(chk) || (!live && noNutrition)) && (
             <li>
               <label className="mt-1 inline-flex items-center gap-2 text-xs">
-                <input type="checkbox" className="h-3.5 w-3.5" checked={noNutrition} onChange={(e) => setNoNutrition(e.target.checked)} />
-                No nutrition plan for this client — coaching training only (recorded)
+                <input type="checkbox" className="h-3.5 w-3.5" checked={noNutrition} disabled={busy} onChange={(e) => live ? setLiveChoice(e.target.checked) : saveChoice(e.target.checked)} />
+                No nutrition plan for this client — training only {live ? "(on release)" : noNutrition ? "(saved)" : "(saves immediately)"}
               </label>
             </li>
           )}
