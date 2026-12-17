@@ -197,8 +197,8 @@ test("supabase/setup/database.sql matches the migrations (regenerate with node s
 });
 
 test("supabase/setup/database.sql fits the Supabase SQL editor in one paste", async () => {
-  const { SQL_EDITOR_SAFE_BYTES } = await import("../scripts/build-setup-sql.mjs");
-  const size = readFileSync("supabase/setup/database.sql").length;
+  const { SQL_EDITOR_SAFE_BYTES, buildSetupSql } = await import("../scripts/build-setup-sql.mjs");
+  const size = Buffer.byteLength(buildSetupSql());
   assert.ok(size <= SQL_EDITOR_SAFE_BYTES, `${size} bytes`);
   assert.ok(SQL_EDITOR_SAFE_BYTES < 0.98 * 1048576);
 });

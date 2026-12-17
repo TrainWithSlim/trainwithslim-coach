@@ -3,14 +3,14 @@
 // into the Supabase SQL editor and run once. It is generated, never edited by hand.
 //
 //   node scripts/build-setup-sql.mjs          write the file
-//   node scripts/build-setup-sql.mjs --check  exit 1 if the committed file is out of date
+//   node scripts/build-setup-sql.mjs --check  exit 1 if the committed checksum is out of date
 //
 // Contents, in order:
 //   1. a guard that stops (and changes nothing) if the database is already set up,
 //      then the two extensions the schema needs (pg_net, pg_cron), then Supabase's usual
 //      API default grants for the length of the setup (so the "Automatically expose new
 //      tables" box on the new-project form does not change the result)
-//   2. every file in supabase/migrations/, in filename order, unchanged
+//   2. every file in supabase/migrations/, in filename order, excluding historical comment lines
 //   3. supabase/seed.sql (generic reference vocabulary)
 //   4. rows in supabase_migrations.schema_migrations, so a developer can later run
 //      `supabase db push` against the same project and only new migrations apply,
@@ -20,6 +20,7 @@
 // if any statement fails, nothing is kept and the coach can simply run it again.
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -78,7 +79,11 @@ alter default privileges in schema public grant all on functions to anon, authen
 `);
 
   for (const f of files) {
-    const body = readFileSync(join(migrationsDir, f), "utf8").replace(/\s+$/, "");
+    // Historical migration notes can identify clients. Omit top-level SQL
+    // comment lines from the shareable setup file without rewriting history.
+    const body = readFileSync(join(migrationsDir, f), "utf8")
+      .replace(/^--[^\n]*/gm, "")
+      .replace(/\s+$/, "");
     parts.push(`-- ===== migration ${f} =====\n${body}\n`);
     // Each migration normally runs in its own session. The initial schema (a pg_dump) sets
     // an empty search_path and turns body checks off for that session; put the defaults back
@@ -148,16 +153,19 @@ if (isMain) {
     console.error(`supabase/setup/database.sql would be ${Buffer.byteLength(sql)} bytes, over the ${SQL_EDITOR_SAFE_BYTES}-byte SQL editor budget. Split it into two files and update SETUP.md.`);
     process.exit(1);
   }
+  const digestPath = outPath + ".sha256";
+  const digest = createHash("sha256").update(sql).digest("hex") + "\n";
   if (process.argv.includes("--check")) {
     let current = "";
-    try { current = readFileSync(outPath, "utf8"); } catch { /* missing counts as stale */ }
-    if (current !== sql) {
-      console.error("supabase/setup/database.sql is out of date. Run: node scripts/build-setup-sql.mjs");
+    try { current = readFileSync(digestPath, "utf8"); } catch { /* missing counts as stale */ }
+    if (current !== digest) {
+      console.error("supabase/setup/database.sql checksum is out of date. Run: node scripts/build-setup-sql.mjs");
       process.exit(1);
     }
-    console.log("supabase/setup/database.sql is up to date.");
+    console.log("supabase/setup/database.sql checksum is up to date.");
   } else {
-    writeFileSync(outPath, sql);
+    writeFileSync(outPath, sql, { mode: 0o600 });
+    writeFileSync(digestPath, digest);
     console.log(`Wrote supabase/setup/database.sql (${Buffer.byteLength(sql)} bytes).`);
   }
 }

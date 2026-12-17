@@ -148,7 +148,7 @@ before legacy keys can be disabled. Changing `VITE_SUPABASE_ANON_KEY` alone does
    psql "$DATABASE_URL" -f supabase/seed.sql   # reference vocabulary for intake parsing
    ```
 
-   Without a terminal: paste `supabase/setup/database.sql` into the SQL editor and run it once. It
+   Run `node scripts/build-setup-sql.mjs` locally, then paste `supabase/setup/database.sql` into the SQL editor and run it once. It
    is every migration plus the seed in one transaction, and it records the migrations as applied
    so a later `supabase db push` only applies new ones. It is generated; after adding a migration
    run `node scripts/build-setup-sql.mjs` (the test suite fails if you forget).

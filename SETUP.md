@@ -55,10 +55,9 @@ it along the way. Keep it private: two of them work like passwords.
    Click **Create new project**. You should see a page that says the project is being set up.
    Wait until it finishes (one to three minutes).
 
-6. Open the database setup file:
-   **https://github.com/percyhendrux123-prog/coachapp/blob/main/supabase/setup/database.sql** and click **Raw** (top right
-   of the file). You should see a long page of plain text that starts with
-   `-- Coach app database setup`.
+6. From the project folder run `node scripts/build-setup-sql.mjs` with Node.js.
+   Open the private local file `supabase/setup/database.sql` in a text editor.
+   It starts with `-- Coach app database setup`. Do not upload it.
 
 7. Select all of that text (Cmd+A on a Mac, Ctrl+A on Windows) and copy it (Cmd+C or Ctrl+C).
 
