@@ -46,3 +46,4 @@ outputs/
 
 # Local Netlify folder
 .netlify
+/supabase/setup/database.sql

@@ -26,7 +26,8 @@ same license.
 - **Database changes go in a new file** in `supabase/migrations/` (timestamp prefix, run in name
   order). Never edit a migration that has already been released: existing installs have run it.
   After adding one, run `node scripts/build-setup-sql.mjs` to regenerate
-  `supabase/setup/database.sql`; `npm test` fails if it is out of date or too large for the
+  `supabase/setup/database.sql`. Commit only its .sha256 checksum. Keep the SQL private.
+  Tests fail if the checksum is stale or the generated SQL is too large for the
   Supabase SQL editor.
 - **Server functions** live in `supabase/functions/<name>/`. If a function does its own
   authorization and must be reachable without a signed-in user (webhooks, scheduled jobs, public

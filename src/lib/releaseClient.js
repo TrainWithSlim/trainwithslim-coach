@@ -30,3 +30,11 @@ export async function reviewHealthScreen(intakeId, seenFlags, note) {
 }
 
 export { checklistLines, isReadyToRelease, offerNoNutrition, releaseOutcomeLine, refusalText } from "./releaseChecklist.js";
+
+export async function setTrainingOnly(clientId, enabled) {
+  const { data, error } = await supabase.rpc("set_training_only", {
+    p_client_id: clientId, p_enabled: enabled,
+  });
+  if (error) throw error;
+  return data;
+}
