@@ -75,15 +75,22 @@ export async function archiveClient(clientId) {
   return updateClient(clientId, { status: "archived" });
 }
 
-export async function deleteClient(clientId) {
-  const { error } = await supabase.from("clients").delete().eq("id", clientId);
-  if (error) {
-    if (error.code === "23503") {
-      throw new Error(
-        "This client has retained records, so delete is blocked. Archive them instead to remove them from active coaching while keeping history.",
-      );
-    }
-    throw error;
+export async function deleteClient(clientId, status, confirmation) {
+  const archived = status === "archived";
+  const { data, error } = archived
+    ? await supabase.rpc("delete_archived_client", {
+        p_client_id: clientId, p_confirm_name: confirmation.trim(),
+      })
+    : await supabase.from("clients").delete().eq("id", clientId)
+        .eq("status", status).select("id").single();
+  if (error?.code === "23503") {
+    throw new Error(archived
+      ? "Linked records prevented deletion. Nothing was deleted. Contact support."
+      : "Archive this client first, then use Show archived to delete their history.");
+  }
+  if (error) throw error;
+  if ((archived ? data : data?.id) !== clientId) {
+    throw new Error("Deletion could not be verified. Refresh the roster.");
   }
 }
 

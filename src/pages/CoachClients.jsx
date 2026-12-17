@@ -503,7 +503,7 @@ function ClientDetail({ client, tenantId, onChanged, onRemoved, initialTab, onDe
       <div className="mt-4">
         {tab === "profile" && (
           <div className="space-y-8">
-            <Profile clientId={client.id} onSaved={onChanged} onRemoved={onRemoved} />
+            <Profile key={client.id} clientId={client.id} onSaved={onChanged} onRemoved={onRemoved} />
             <BodyMetricsConfirm clientId={client.id} onSaved={onChanged} />
           </div>
         )}
@@ -2266,6 +2266,8 @@ function Profile({ clientId, onSaved, onRemoved }) {
         }).catch((activityErr) => console.error("activity: client restore was not recorded", activityErr));
       }
       setLoadedStatus(meta.status);
+      setDeleteArmed(false);
+      setDeleteConfirm("");
       setMsg("Saved ✓");
       onSaved?.();
       setTimeout(() => setMsg(null), 2500);
@@ -2361,7 +2363,9 @@ function Profile({ clientId, onSaved, onRemoved }) {
         <h3 className="section-title text-danger">Remove client</h3>
         <p className="mt-2 text-xs leading-relaxed opacity-70">
           Archive hides this client from active coaching surfaces and keeps their history.
-          Delete is for clean test records only; real history may block it.
+          {loadedStatus === "archived"
+            ? "Permanent deletion removes this record and linked history, including check-ins, intake forms and comments. The email can be reused. The sign-in account remains. This cannot be undone."
+            : "Archive first to delete linked history. Only delete empty test records here."}
         </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -2403,11 +2407,11 @@ function Profile({ clientId, onSaved, onRemoved }) {
                   className="mt-1 w-full rounded-lg border border-danger/30 px-3 py-2" />
               </label>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy || deleteConfirm.trim() !== meta.display_name.trim()}
+                <button type="button" disabled={busy || !deleteConfirm.trim() || deleteConfirm.trim() !== meta.display_name.trim()}
                   onClick={async () => {
                     setBusy(true); setMsg(null);
                     try {
-                      await deleteClient(clientId);
+                      await deleteClient(clientId, loadedStatus, deleteConfirm);
                       onRemoved?.();
                     } catch (e) { setMsg(e.message); } finally { setBusy(false); }
                   }}
