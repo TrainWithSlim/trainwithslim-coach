@@ -187,6 +187,15 @@ export default function CoachClients() {
 
       {adding && (
         <AddClientForm tenantId={profile?.tenant_id}
+          onMatch={(match) => {
+            setAdding(false);
+            setMissingFilter(false);
+            setStuckFilter(false);
+            if (match.status === "archived" && !showArchived) setShowArchived(true);
+            else reload();
+            setDeepTab("profile");
+            setSelId(match.id);
+          }}
           onCreated={(c) => { setAdding(false); reload(); setSelId(c.id); }} />
       )}
 
@@ -308,7 +317,8 @@ export default function CoachClients() {
 // Add a client record before they ever log in, so the coach can start prepping (assign a
 // program, send an intake/invite link). Only name is required; email enables the invite +
 // email-match linking. Duplicate email is surfaced (checked in-app + DB unique backstop).
-function AddClientForm({ tenantId, onCreated }) {
+function AddClientForm({ tenantId, onCreated, onMatch }) {
+  const [match, setMatch] = useState(null);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [coachingTier, setCoachingTier] = useState("entry");
@@ -322,14 +332,14 @@ function AddClientForm({ tenantId, onCreated }) {
   async function submit(e) {
     e.preventDefault();
     if (!displayName.trim()) { setErr("Name is required."); return; }
-    setErr(null); setBusy(true);
+    setErr(null); setMatch(null); setBusy(true);
     try {
       const c = await createClient({
         tenantId, displayName, email, coachingTier, status,
         clientType: cls.clientType, showDate: cls.showDate, showName: cls.showName,
       });
       onCreated(c);
-    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e) { if (e.rosterMatch) setMatch(e.rosterMatch); else setErr(e.message); } finally { setBusy(false); }
   }
 
   return (
@@ -342,7 +352,7 @@ function AddClientForm({ tenantId, onCreated }) {
         </label>
         <label className="text-sm">
           <span className="opacity-60">Email</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+          <input type="email" value={email} disabled={busy} onChange={(e) => { setEmail(e.target.value); setMatch(null); }}
             placeholder="client@example.com"
             className="mt-1 w-full rounded-lg border border-ink/15 px-3 py-2" />
         </label>
@@ -365,6 +375,11 @@ function AddClientForm({ tenantId, onCreated }) {
         </label>
       </div>
       <ClassificationFields value={cls} onChange={setCls} idPrefix="add" />
+      {match && <div role="status" className="space-y-2 text-sm">
+        <p>This email belongs to <strong>{match.name}</strong> ({match.status}).
+          {match.status === "archived" ? " Archiving keeps the email reserved. Open the profile to restore or permanently delete the record." : " Open the existing profile to continue coaching."}</p>
+        <button type="button" className="btn-ghost" onClick={() => onMatch(match)}>Open existing profile</button>
+      </div>}
       {err && <p className="text-sm text-danger">{err}</p>}
       <button disabled={busy} className="btn-primary">
         {busy ? "Adding…" : "Create client"}

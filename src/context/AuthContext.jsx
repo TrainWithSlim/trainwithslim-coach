@@ -31,8 +31,9 @@ export function AuthProvider({ children }) {
       return result;
     };
     let { data } = await fetchProfile();
-    if (!data) {
-      // Self-heal for first logins: claim_my_client links this verified email to the
+    if (!data || data.role === "client") {
+      // Returning clients keep their profile after a roster deletion.
+      // For new and returning clients: claim_my_client links this verified email to the
       // clients row a coach created and mints the client profile. Idempotent no-op
       // for everyone else (coaches, prospects, already-linked clients).
       const { data: linked } = await supabase.rpc("claim_my_client").then((r) => r, () => ({ data: 0 }));

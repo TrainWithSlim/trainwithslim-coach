@@ -52,7 +52,17 @@ export async function createClient({
     p_show_name: clientType === "prep" ? (showName?.trim() || null) : null,
   });
   if (error) {
-    if (error.code === "23505") throw new Error("A client with that email already exists.");
+    if (clean && (error.code === "23505" || error.message === "A client with that email already exists.")) {
+      // Use a fresh, coach-scoped read. The visible roster may be filtered or stale.
+      const rows = await listClients({ includeArchived: true });
+      const match = rows.find(row => row.email?.trim().toLowerCase() === clean);
+      if (match) {
+        const conflict = new Error("This email is on your roster.");
+        conflict.rosterMatch = { id: match.id, name: match.display_name, status: match.status };
+        throw conflict;
+      }
+      throw new Error("No matching roster email found. Refresh before retrying. If this continues, contact support.");
+    }
     throw error;
   }
   return data;
