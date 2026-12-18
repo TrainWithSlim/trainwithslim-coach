@@ -580,7 +580,7 @@ export default function Client() {
           will not fit, so tabs crowd their own box instead of each other's. */}
       <nav
         ref={setNavEl}
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-paper/95 px-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-paper/95 px-1.5 mobile-tab-bar pt-1.5 backdrop-blur-md md:hidden"
         aria-label="Client navigation"
       >
         <div className="mx-auto flex max-w-2xl items-stretch justify-between gap-0.5">

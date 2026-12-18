@@ -171,7 +171,7 @@ export function CoachTabs({ active }) {
         <nav
           ref={setMobileNav}
           data-coach-mobile-nav
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-paper/95 px-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-paper/95 px-1.5 mobile-tab-bar pt-1.5 backdrop-blur-md"
           aria-label="Coach primary"
         >
           <div className="mx-auto flex max-w-6xl items-stretch justify-between gap-0.5">
