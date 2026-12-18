@@ -15,7 +15,7 @@ export default function ClientPreview() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 pb-28 pt-6 sm:px-6">
+    <main className="mx-auto max-w-3xl px-5 pb-36 pt-6 sm:px-6">
       <div className="hatch rounded-2xl border border-dashed border-ink/25 p-3 text-xs font-semibold uppercase tracking-[0.12em] opacity-70">
         Preview — fictional client view. Not live data. Mutations are off.
       </div>
@@ -71,7 +71,7 @@ export default function ClientPreview() {
         </article>
       </section>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-ink/10 bg-paper/95 px-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur" aria-label="Client preview navigation">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-ink/10 bg-paper/95 px-1.5 mobile-tab-bar pt-1.5 backdrop-blur" aria-label="Client preview navigation">
         <div className="mx-auto flex max-w-3xl items-stretch justify-between gap-0.5">
         {/* Derived from the real client bar — this was a hand copy and drifted once. */}
         {PRIMARY_TABS.map((t, i) => (

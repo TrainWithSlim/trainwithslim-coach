@@ -219,3 +219,9 @@ textarea::placeholder {
     font-size: max(16px, 1rem);
   }
 }
+
+/* Keep the entire tap row above the floating Netlify badge. Padding makes
+   this space part of the height measured by both More menus. */
+.mobile-tab-bar {
+  padding-bottom: max(64px, calc(env(safe-area-inset-bottom, 0px) + 48px));
+}
