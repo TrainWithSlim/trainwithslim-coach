@@ -4,7 +4,18 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 function validTimestamp(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
+  if (!Number.isFinite(parsed)) return null;
+  // Postgres stores microseconds. Date alone drops the last three digits,
+  // so a strict sent_at > cursor query would count the seen row again.
+  const iso = new Date(parsed).toISOString();
+  const fraction = value.match(/:\d{2}\.(\d{4,6})(?:Z|[+-]\d{2}:?\d{2})$/i)?.[1];
+  const extra = fraction?.slice(3).padEnd(3, "0");
+  return extra && extra !== "000" ? iso.slice(0, -1) + extra + "Z" : iso;
+}
+
+function compareTimes(a, b) {
+  return Date.parse(a) - Date.parse(b)
+    || Number(a.slice(23, -1)) - Number(b.slice(23, -1));
 }
 
 export function normalizeMessageCursor(value) {
@@ -28,7 +39,7 @@ export function compareMessageCursors(left, right) {
   const a = normalizeMessageCursor(left);
   const b = normalizeMessageCursor(right);
   if (!a || !b) return null;
-  const timeDelta = Date.parse(a.sentAt) - Date.parse(b.sentAt);
+  const timeDelta = compareTimes(a.sentAt, b.sentAt);
   if (timeDelta !== 0) return timeDelta;
   return a.id.localeCompare(b.id);
 }
@@ -80,7 +91,7 @@ export function countUnreadCoachMessages(rows, lastSeenCursor) {
     // fully seen so the message that established the old pointer is not recounted.
     const isUnread = seen.id
       ? compareMessageCursors(cursor, seen) > 0
-      : Date.parse(cursor.sentAt) > Date.parse(seen.sentAt);
+      : compareTimes(cursor.sentAt, seen.sentAt) > 0;
     return isUnread ? count + 1 : count;
   }, 0);
 }

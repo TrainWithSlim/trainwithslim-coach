@@ -191,3 +191,19 @@ test("cursor normalization canonicalizes timestamps and badge labels stay compac
   assert.equal(unreadBadgeLabel(99), "99");
   assert.equal(unreadBadgeLabel(100), "99+");
 });
+
+test("a read coach message stays read across refresh at PostgreSQL precision", () => {
+  const row = { ...rows[0], sent_at: "2026-12-17T19:40:00.123456-06:00" };
+  const old = cursor("2026-12-18T01:40:00.123Z", COACH_1);
+  const seen = resolveMessagePresence([row], old, { markSeen: true, unreadCount: 1 });
+  assert.equal(seen.unreadCount, 0);
+  const storage = storageFixture();
+  writeMessageLastSeen(storage, "test", seen.lastSeenCursor);
+  const saved = readMessageLastSeen(storage, "test");
+  assert.equal(saved.sentAt, "2026-12-18T01:40:00.123456Z");
+  assert.ok(messageCursorPostgrestFilter(saved).includes("sent_at.gt." + saved.sentAt));
+  assert.equal(countUnreadCoachMessages([row], saved), 0);
+  const next = { ...row, id: COACH_2, sent_at: "2026-12-18T01:40:00.12346+00:00" };
+  assert.equal(countUnreadCoachMessages([row, next], saved), 1);
+  assert.ok(compareMessageCursors({...saved, id: COACH_3}, {...saved, id: COACH_1, sentAt: next.sent_at}) < 0);
+});
