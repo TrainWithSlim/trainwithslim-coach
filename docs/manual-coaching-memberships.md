@@ -1,0 +1,22 @@
+# Manual four-week coaching memberships — draft, not approved for production
+
+The coaching app's program block schedule is independent of a client's paid coaching term. This change introduces a manual Cash App workflow and keeps the existing Stripe/hosting lifecycle separate. The fixture preview is interactive; it never imports real clients or calls the database.
+
+## Proposed access contract
+- 28 calendar days, Central Time for this coaching business. Store the exclusive expiration date. An early renewal adds 28 days after the existing expiry; a late renewal starts on the agreed date, not an expired date. The coach confirms actual receipt before recording a payment. Unique normalized payment reference and transaction-level row lock stop double renewal.
+- Awaiting payment, scheduled, active, renewal due (7 days or fewer), expired, paused. Pause does not silently extend the paid term. Existing client accounts and logs are never deleted at expiry.
+- New clients under an opted-in coached tenant have no paid coaching access until a verified payment is recorded. Opt-in is separate from the schema change and must be explicitly approved. No rollout to other tenants or self-serve customers.
+- Expired clients can sign in and read history/profile. They cannot obtain current programs/nutrition or write coaching messages, workouts, check-ins, or related content. Coach access remains unchanged. Historical exercise-name resolution must use a history-only snapshot, not expose the live program. Previously downloaded/screenshot material cannot be revoked.
+- Renewal restores the same account and current coaching program. Payment confirmation is not a real Cash App API transaction, does not store credentials, and does not charge a card.
+
+## Draft implementation stages
+1. Fixture UI and deterministic renewal logic (this draft): interactive, no database or real payment access. Preview route is gated, production build must exclude it.
+2. Review `manual-membership-schema.draft.sql` against a non-production database. It deliberately lives outside the migration directory; do not execute on production. Generate the final migration with the supported Supabase CLI only after approval. Test row permissions, duplicate receipt, cross-tenant denial, first/early/late renewal, pause, and exact expiration. Ensure schema exposure and grants match the actual project.
+3. Integrate `membership_status` / `confirm_manual_membership_payment` / `set_manual_membership_paused` into coach ClientDetail and roster, and client shell. Refresh on foreground and at expiration. If status cannot load after tenant opt-in, deny paid feature access and show retry. The client can still access history.
+4. Add server-enforced restrictive RLS policies for reading live assignments/programs/meal plans and writing workout_sessions/workout_logs, messages, checkins, meal_adherence_logs, progress photos/weights, video responses, schedule adjustments, coaching resources and their storage paths. Keep history SELECT policies intact (split ALL policies for writes, where needed). Do not change current_client_id globally; it is necessary for history/profile access. Ensure existing coach and non-enrolled tenant behavior is unchanged.
+5. Check every privileged backend path that can use service role or SECURITY DEFINER to read active content/write coaching data; including workout-close, connector client tools, schedule adjustment RPCs, media, check-in workflows, and notifications. The shared server membership check must enforce the same rule even with direct API calls or an existing token. Avoid issuing new long-lived paid-content URLs for an expired account, and do not claim cached/downloaded materials can be revoked.
+6. Test authentic coach/client access against an isolated database (no real client records), including expired sessions still signed in, direct API calls, old connector tokens and concurrent/duplicate confirmations. Test coach and client view on iPhone. Verify no live changes in preview.
+7. Only after separate explicit approval: apply approved migration/security rules, deploy approved branch and opt in the correct tenant. Verify after deployment with authorized test accounts. Rollback disables the tenant opt-in without deleting payment or workout history.
+
+## Release block
+This is a draft PR, not production-ready. SQL is deliberately not an executable migration, and preview UI is not yet integrated with live coach/client views. Full security enforcement and production-like tests remain release prerequisites.

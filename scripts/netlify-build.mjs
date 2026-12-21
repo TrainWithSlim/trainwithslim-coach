@@ -122,7 +122,9 @@ function main() {
   console.log(`Settings look right. Supabase project: ${ref}`);
 
   // 1. Frontend.
-  run("npx", ["vite", "build"], { dryRun: false, label: "Building the app" });
+  const membershipPreview = onNetlify && env.CONTEXT === "deploy-preview" &&
+    [env.HEAD, env.BRANCH].includes("feature/manual-coaching-memberships");
+  run("npx", ["vite", "build", ...(membershipPreview ? ["--mode", "fixture-preview"] : [])], { dryRun: false, label: "Building the app" });
 
   // 2. Site address into the AI-connector discovery files.
   const siteUrl = env.URL || "";
