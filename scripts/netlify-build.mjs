@@ -12,6 +12,7 @@
 //      that depend on the site address (APP_ORIGIN, ALLOWED_ORIGINS).
 //
 // Developers who deploy functions themselves set SKIP_FUNCTION_DEPLOY=1.
+// A production merge explicitly marked TrainWithSlim-Frontend-Only: yes also skips backend redeployment for that commit only.
 // Local rehearsal without touching any project: node scripts/netlify-build.mjs --dry-run
 
 import { spawnSync } from "node:child_process";
@@ -74,6 +75,11 @@ export function listFunctions(functionsDir = join(root, "supabase/functions")) {
     else verify.push(name.name);
   }
   return { verify: verify.sort(), noVerify: noVerify.sort() };
+}
+
+// Exact release marker in the reviewed merge commit; do not match ordinary mention of it.
+export function isFrontendOnlyCommit(message) {
+  return /^TrainWithSlim-Frontend-Only: yes\s*$/m.test(String(message || ""));
 }
 
 export function rewriteWellKnown(distDir, siteUrl) {
@@ -143,6 +149,18 @@ function main() {
   if (onNetlify && !production) {
     console.log(`Deploy context "${env.CONTEXT}": server functions are only installed on production deploys.`);
     return;
+  }
+  if (onNetlify && production) {
+    // Read the checked-out commit: this is intentionally scoped to this release,
+    // not a persistent change to site environment or future releases.
+    const release = spawnSync("git", ["show", "-s", "--format=%B", "HEAD"], {
+      cwd: root, encoding: "utf8",
+    });
+    if (release.status !== 0) fail("Could not verify the production release marker. Refusing to redeploy server functions.");
+    if (isFrontendOnlyCommit(release.stdout)) {
+      console.log("Approved frontend-only release: server functions and Supabase secrets unchanged.");
+      return;
+    }
   }
   if (!env.SUPABASE_ACCESS_TOKEN && !dryRun) {
     fail("SUPABASE_ACCESS_TOKEN is empty. The app's server functions (client invites, sign-in codes, check-ins) cannot be installed without it. Create one at supabase.com/dashboard/account/tokens (Resource access: your project; Permissions: Full access; Expires: Never) and paste it.");
