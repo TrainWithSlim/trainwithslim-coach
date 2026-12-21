@@ -153,9 +153,16 @@ revoke all on function membership_private.client_allowed(uuid,uuid) from public,
 create function membership_private.actor_allowed()
 returns boolean language sql stable security definer
 set search_path = pg_catalog, pg_temp as $$
-  select case when public.current_app_role()='client'
-    then membership_private.client_allowed(public.current_client_id(),public.current_tenant_id())
-    else true end
+  -- Use persisted profile identity, not potentially stale JWT role/tenant claims.
+  select case when p.role::text='client'
+    then membership_private.client_allowed(
+      (select c.id from public.clients c where c.client_user_id=a.uid and c.tenant_id=p.tenant_id),
+      p.tenant_id)
+    when p.role::text='coach' then true
+    else not exists(select 1 from public.clients c where c.client_user_id=a.uid)
+    end
+  from (select auth.uid() as uid) a
+  left join public.profiles p on p.user_id=a.uid
 $$;
 revoke all on function membership_private.actor_allowed() from public,anon,authenticated;
 grant usage on schema membership_private to authenticated;
