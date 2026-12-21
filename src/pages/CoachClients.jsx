@@ -1,3 +1,4 @@
+import MembershipControls from "../components/MembershipControls";
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -461,6 +462,7 @@ function ClientDetail({ client, tenantId, onChanged, onRemoved, initialTab, onDe
       )}
       {/* Slice 3: one Release. The checklist is the database's own answer, rendered as it
           stands; the per-piece buttons below stay for mid-coaching re-releases. */}
+      <MembershipControls key={`membership-${client.id}`} client={client} />
       <ReleasePanel key={client.id} client={client} onReleased={onChanged} />
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <IntakeInviteButton client={client} tenantId={tenantId} />

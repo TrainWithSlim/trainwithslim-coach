@@ -28,8 +28,11 @@ Deno.serve(async (req) => {
   const db = admin();
   const { data: checkin } = await db.from("checkins").select("id, client_id").eq("id", checkin_id).maybeSingle();
   if (!checkin) return json({ error: "checkin not found" }, 404);
-  const { data: client } = await db.from("clients").select("client_user_id").eq("id", checkin.client_id).maybeSingle();
+  const { data: client } = await db.from("clients").select("client_user_id, tenant_id").eq("id", checkin.client_id).maybeSingle();
   if (!client || client.client_user_id !== userId) return json({ error: "not your checkin" }, 403);
+
+  const access = await db.rpc("manual_membership_service_allowed", { p_client_id: checkin.client_id, p_tenant_id: client.tenant_id });
+  if (access.error || access.data !== true) return json({ error: "Coaching membership required" }, 403);
 
   // Optional feature. Without an Anthropic key there is nothing to generate: answer
   // plainly instead of a 500 on every check-in a client submits.
