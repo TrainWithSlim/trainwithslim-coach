@@ -18,6 +18,8 @@ async function loadOwnedAssignment(assignmentId: string, userId: string) {
   if (!a) return { error: json({ error: "assignment not found" }, 404) };
   const { data: cli } = await db.from("clients").select("id, client_user_id, tenant_id").eq("id", a.client_id).maybeSingle();
   if (!cli || cli.client_user_id !== userId) return { error: json({ error: "not your assignment" }, 403) };
+  const access = await db.rpc("manual_membership_service_allowed", { p_client_id: cli.id, p_tenant_id: cli.tenant_id });
+  if (access.error || access.data !== true) return { error: json({ error: "Coaching membership required" }, 403) };
   const { data: program } = await db.from("programs").select("id, name, structure").eq("id", a.program_id).maybeSingle();
   if (!program) return { error: json({ error: "program missing" }, 500) };
   return { assignment: a, client: cli, program };

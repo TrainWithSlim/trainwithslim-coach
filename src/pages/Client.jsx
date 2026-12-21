@@ -1,3 +1,4 @@
+import { useMembershipStatus, MembershipLocked, MembershipNotice } from "../components/MembershipControls";
 import { checkinFields } from "../lib/checkinFields";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { linkParts, isSameOrigin } from "../lib/linkify";
@@ -233,6 +234,7 @@ export default function Client() {
   }, [ownedSurfaces.content, searchParams, setSearchParams]);
 
   const ownedMe = meOwnerUserId === user?.id ? me : null;
+  const membership = useMembershipStatus(ownedMe?.id, user?.id);
   const messageKey = useMemo(
     () => messageLastSeenKey({ userId: user?.id, clientId: ownedMe?.id }),
     [user?.id, ownedMe?.id],
@@ -246,7 +248,7 @@ export default function Client() {
     refreshMessages,
   } = useClientMessagePresence({
     messageKey,
-    enabled: messagingOn,
+    enabled: messagingOn && membership.allowed,
     clientId: ownedMe?.id,
     activeTabRef,
     listMessagesFn: listMessages,
@@ -317,6 +319,8 @@ export default function Client() {
     );
   }
 
+  if (!ownedMe) return <AppGate title="Loading your coaching profile" secondaryTo="/" secondaryLabel="Home">Please wait or sign in again if your profile is unavailable.</AppGate>;
+  if (!membership.allowed) return <MembershipLocked key={ownedMe.id} client={ownedMe} membership={membership} />;
   const ctx = { clientId: ownedMe?.id, tenantId: profile?.tenant_id };
   const primaryTabs = primaryTabsFor(mode);
   const visibleMessageRows = messageRows;
@@ -381,6 +385,7 @@ export default function Client() {
             </p>
           )}
 
+          <MembershipNotice membership={membership} />
           <PayCoach branding={branding} mode={mode} />
 
           {ctx.clientId && (

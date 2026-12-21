@@ -125,6 +125,10 @@ async function authenticate(req: Request): Promise<Ctx | null> {
     .select("id, tenant_id, kind, client_id, scope, revoked_at, created_by")
     .eq("token_hash", hash).maybeSingle();
   if (!t || t.revoked_at) return null;
+  if (t.kind === "client") {
+    const access = await admin().rpc("manual_membership_service_allowed", { p_client_id: t.client_id, p_tenant_id: t.tenant_id });
+    if (access.error || access.data !== true) return null;
+  }
   admin().from("connector_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", t.id)
     .then(() => {}, () => {});
   let selfServe = false;

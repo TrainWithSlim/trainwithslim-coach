@@ -19,6 +19,7 @@ import { isSelfServe } from "./lib/systemMode";
 const Knowledge = lazy(() => import("./pages/Knowledge"));
 const Framework = lazy(() => import("./pages/Framework"));
 const Coach = lazy(() => import("./pages/Coach"));
+const MembershipPreview = lazy(() => import("./pages/MembershipPreview"));
 const CoachBrief = lazy(() => import("./pages/CoachBrief"));
 const CoachHome = lazy(() => import("./pages/CoachHome"));
 const CoachCockpit = lazy(() => import("./pages/CoachCockpit"));
@@ -238,6 +239,7 @@ export default function App() {
         {PREVIEW_ROUTES_ENABLED && (
           <>
             <Route path="/__preview/coach-home" element={<CoachHome />} />
+            <Route path="/__preview/memberships" element={<MembershipPreview />} />
             <Route path="/__preview/coach-cockpit" element={<CoachCockpit />} />
             <Route path="/__preview/client" element={<ClientPreview />} />
             <Route path="/__preview/challenge" element={<ChallengePreview />} />
